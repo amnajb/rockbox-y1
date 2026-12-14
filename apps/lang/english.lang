@@ -17152,3 +17152,45 @@
     *: "Shutdown Device"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_SPINDLE_MUSIC
+  desc: Spindle: iPod-style main menu label for the music library
+  user: core
+  <source>
+    *: "Music"
+  </source>
+  <dest>
+    *: "Music"
+  </dest>
+  <voice>
+    *: "Music"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SPINDLE_COVER_FLOW
+  desc: Spindle: main menu item that opens Cover Flow (PictureFlow)
+  user: core
+  <source>
+    *: "Cover Flow"
+  </source>
+  <dest>
+    *: "Cover Flow"
+  </dest>
+  <voice>
+    *: "Cover Flow"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SPINDLE_SHUFFLE_SONGS
+  desc: Spindle: main menu item that shuffles and plays every song
+  user: core
+  <source>
+    *: "Shuffle Songs"
+  </source>
+  <dest>
+    *: "Shuffle Songs"
+  </dest>
+  <voice>
+    *: "Shuffle Songs"
+  </voice>
+</phrase>

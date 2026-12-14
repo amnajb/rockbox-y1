@@ -22,6 +22,8 @@ fi
 for f in $(python3 "$SRC/tools/spindle/theme/make_theme.py" "$ROOT"); do
   "$WORK/tools/convbdf" -f -o "$RB/fonts/$f" "$SRC/fonts/${f%.fnt}.bdf" >/dev/null
 done
+# the stock database menu (the player has it; Rockbox crashes opening Music without it)
+cp "$SRC/apps/tagnavi.config" "$RB/tagnavi.config"
 # select the theme
 cp "$RB/themes/Spindle.cfg" "$RB/config.cfg"
 # test library: three albums, four short songs each, covers embedded

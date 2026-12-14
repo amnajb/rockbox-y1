@@ -72,6 +72,7 @@
 #endif
 #include "language.h"
 #include "plugin.h"
+#include "tagtree.h"
 #include "disk.h"
 
 struct root_items {
@@ -451,6 +452,25 @@ static int load_bmarks(void* param)
     return GO_TO_PREVIOUS;
 }
 
+#ifdef HAVE_TAGCACHE
+/* Spindle: Cover Flow is PictureFlow, opened straight from the main menu. */
+static int coverflow_screen(void* param)
+{
+    (void)param;
+    int ret = plugin_load(PLUGIN_DEMOS_DIR "/pictureflow.rock", NULL);
+    if (ret == PLUGIN_GOTO_WPS)
+        return GO_TO_WPS;
+    return GO_TO_ROOT;
+}
+
+/* Spindle: the iPod's Shuffle Songs. */
+static int shuffle_songs_screen(void* param)
+{
+    (void)param;
+    return tagtree_shuffle_all_songs() ? GO_TO_WPS : GO_TO_ROOT;
+}
+#endif
+
 /* These are all static const'd from apps/menus/ *.c
    so little hack so we can use them */
 extern struct menu_item_ex
@@ -496,6 +516,10 @@ static const struct root_items items[] = {
     [GO_TO_FM_RADIO_APP] = { miscscrn, &fm_radio_app_item, NULL },
     [GO_TO_EXTERNAL_APPS] = { miscscrn, &external_apps_item, NULL },
 #endif
+#ifdef HAVE_TAGCACHE
+    [GO_TO_COVERFLOW] = { coverflow_screen, NULL, NULL },
+    [GO_TO_SHUFFLE_SONGS] = { shuffle_songs_screen, NULL, NULL },
+#endif
 
 };
 //static const int nb_items = sizeof(items)/sizeof(*items);
@@ -510,8 +534,12 @@ MENUITEM_RETURNVALUE(shortcut_menu, ID2P(LANG_SHORTCUTS), GO_TO_SHORTCUTMENU,
 MENUITEM_RETURNVALUE(file_browser, ID2P(LANG_DIR_BROWSER), GO_TO_FILEBROWSER,
                         NULL, Icon_file_view_menu);
 #ifdef HAVE_TAGCACHE
-MENUITEM_RETURNVALUE(db_browser, ID2P(LANG_TAGCACHE), GO_TO_DBBROWSER,
+MENUITEM_RETURNVALUE(db_browser, ID2P(LANG_SPINDLE_MUSIC), GO_TO_DBBROWSER,
                         NULL, Icon_Audio);
+MENUITEM_RETURNVALUE(coverflow_item, ID2P(LANG_SPINDLE_COVER_FLOW),
+                     GO_TO_COVERFLOW, NULL, Icon_Audio);
+MENUITEM_RETURNVALUE(shuffle_songs_item, ID2P(LANG_SPINDLE_SHUFFLE_SONGS),
+                     GO_TO_SHUFFLE_SONGS, NULL, Icon_Audio);
 #endif
 MENUITEM_RETURNVALUE(rocks_browser, ID2P(LANG_PLUGINS), GO_TO_BROWSEPLUGINS,
                         NULL, Icon_Plugin);
@@ -573,6 +601,10 @@ static struct menu_table menu_table[] = {
 #endif
     { "system_menu", &system_menu_ },
     { "shortcuts", &shortcut_menu },
+#ifdef HAVE_TAGCACHE
+    { "coverflow", &coverflow_item },
+    { "shuffle_songs", &shuffle_songs_item },
+#endif
 };
 #define MAX_MENU_ITEMS (sizeof(menu_table) / sizeof(struct menu_table))
 static struct menu_item_ex *root_menu__[MAX_MENU_ITEMS];

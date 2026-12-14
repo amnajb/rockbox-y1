@@ -2644,6 +2644,81 @@ bool tagtree_current_playlist_insert(int position, bool queue)
     return tagtree_insert_selection(position, queue, NULL, false);
 }
 
+/* Spindle: the iPod's "Shuffle Songs". Replaces the current playlist with
+ * every track in the database, shuffles it and starts playing. Libraries
+ * bigger than the playlist limit use the first tracks that fit. */
+bool tagtree_shuffle_all_songs(void)
+{
+    struct tagcache_search tcs;
+    struct playlist_insert_context context;
+    char buf[MAX_PATH];
+    int added = 0;
+    bool aborted = false;
+
+    if (!tagcache_is_usable())
+    {
+        splash(HZ * 2, ID2P(LANG_TAGCACHE_BUSY));
+        return false;
+    }
+
+    cpu_boost(true);
+    if (playlist_create(NULL, NULL) < 0)
+    {
+        cpu_boost(false);
+        return false;
+    }
+    if (!tagcache_search(&tcs, tag_filename))
+    {
+        splash(HZ, ID2P(LANG_TAGCACHE_BUSY));
+        cpu_boost(false);
+        return false;
+    }
+    if (playlist_insert_context_create(NULL, &context,
+                                       PLAYLIST_INSERT_LAST, false, false) < 0)
+    {
+        tagcache_search_finish(&tcs);
+        cpu_boost(false);
+        return false;
+    }
+
+    int slots = playlist_get_current()->max_playlist_size;
+    unsigned long last_tick = current_tick;
+    splash_progress_set_delay(HZ / 2);
+    while (added < slots && tagcache_get_next(&tcs, buf, sizeof buf))
+    {
+        if (playlist_insert_context_add(&context, buf) < 0)
+            break;
+        added++;
+        if (TIME_AFTER(current_tick, last_tick + HZ / 4))
+        {
+            /* (voiced) */
+            splash_progress(added, slots, "%s (%s)", str(LANG_WAIT),
+                            str(LANG_OFF_ABORT));
+            if (action_userabort(TIMEOUT_NOBLOCK))
+            {
+                aborted = true;
+                break;
+            }
+            last_tick = current_tick;
+        }
+    }
+    playlist_insert_context_release(&context);
+    tagcache_search_finish(&tcs);
+
+    if (aborted || added == 0)
+    {
+        if (added == 0 && !aborted)
+            splash(HZ * 2, ID2P(LANG_END_PLAYLIST));
+        cpu_boost(false);
+        return false;
+    }
+
+    playlist_shuffle(current_tick, -1);
+    playlist_start(0, 0, 0);
+    cpu_boost(false);
+    return true;
+}
+
 
 int tagtree_add_to_playlist(const char* playlist, bool new_playlist)
 {

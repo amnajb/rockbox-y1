@@ -67,7 +67,12 @@ enum {
     GO_TO_SHORTCUTMENU,
 #if (CONFIG_PLATFORM & PLATFORM_ANDROID)
     GO_TO_FM_RADIO_APP,
-    GO_TO_EXTERNAL_APPS
+    GO_TO_EXTERNAL_APPS,
+#endif
+    /* Spindle (iPod) items. Appended so saved screen numbers keep meaning. */
+#ifdef HAVE_TAGCACHE
+    GO_TO_COVERFLOW,
+    GO_TO_SHUFFLE_SONGS,
 #endif
 };
 #ifndef PLUGIN
