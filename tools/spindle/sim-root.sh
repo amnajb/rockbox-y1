@@ -3,10 +3,21 @@
 # test albums with covers, so the theme can be previewed without a player.
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/../.." && pwd)"
-WORK="$HOME/work/y2-sim"; BUILD="$WORK/build"; ROOT="${1:-$WORK/root}"
+WORK="$HOME/work/y2-sim"; BUILD="${SIM_BUILD:-$WORK/build}"; ROOT="${1:-${SIM_ROOT:-$WORK/root}}"
 RB="$ROOT/.rockbox"
 mkdir -p "$RB/codecs" "$RB/fonts" "$WORK/tools"
 cp "$BUILD"/lib/rbcodec/codecs/*.codec "$RB/codecs/" 2>/dev/null || true
+# plugins, sorted into the category folders Rockbox's Plugins menu uses
+if ls "$BUILD"/apps/plugins/*.rock >/dev/null 2>&1; then
+  while IFS=, read -r name cat; do
+    if [ -z "$name" ] || [ ! -f "$BUILD/apps/plugins/$name.rock" ]; then continue; fi
+    mkdir -p "$RB/rocks/$cat"; cp "$BUILD/apps/plugins/$name.rock" "$RB/rocks/$cat/"
+  done < "$SRC/apps/plugins/CATEGORIES"
+  find "$BUILD/apps/plugins" -mindepth 2 -name "*.rock" | while read -r r; do
+    n=$(basename "$r" .rock); c=$(grep -m1 "^$n," "$SRC/apps/plugins/CATEGORIES" | cut -d, -f2 || true)
+    if [ -n "$c" ]; then mkdir -p "$RB/rocks/$c"; cp "$r" "$RB/rocks/$c/"; fi
+  done
+fi
 [ -x "$WORK/tools/convbdf" ] || gcc -O2 -o "$WORK/tools/convbdf" "$SRC/tools/convbdf.c"
 for f in $(python3 "$SRC/tools/spindle/theme/make_theme.py" "$ROOT"); do
   "$WORK/tools/convbdf" -f -o "$RB/fonts/$f" "$SRC/fonts/${f%.fnt}.bdf" >/dev/null

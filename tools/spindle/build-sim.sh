@@ -3,7 +3,7 @@
 # SDL dev packages are unpacked into ~/work/y2-sim/deps.
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/../.." && pwd)"
-WORK="$HOME/work/y2-sim"; DEPS="$WORK/deps"; BUILD="$WORK/build"
+WORK="$HOME/work/y2-sim"; DEPS="$WORK/deps"; BUILD="${SIM_BUILD:-$WORK/build}"
 mkdir -p "$WORK"
 if [ ! -x "$DEPS/usr/bin/sdl2-config" ]; then
   mkdir -p "$DEPS" "$WORK/debs"; cd "$WORK/debs"; rm -f ./*.deb
@@ -19,6 +19,6 @@ mkdir -p "$BUILD"; cd "$BUILD"
 # they come from is never reached in the simulator.
 grep -q "Wno-error=implicit-function-declaration" Makefile || \
   sed -i 's/^export GCCOPTS=/export GCCOPTS=-Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion /' Makefile
-make -j"$(nproc)" bin codecs
+make -j"$(nproc)" bin codecs ${SIM_EXTRA_TARGETS:-}
 echo "built: $BUILD/rockboxui"; exit 0
 echo "built: $BUILD/rockboxui"

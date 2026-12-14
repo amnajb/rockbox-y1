@@ -65,6 +65,11 @@ static fb_data *lcd_fb;
 #define PF_SORTING_NEXT (LAST_ACTION_PLACEHOLDER + 3)
 #define PF_SORTING_PREV (LAST_ACTION_PLACEHOLDER + 4)
 
+/* Spindle (iPod Classic) presentation on colour screens 320 px and wider */
+#if defined(HAVE_LCD_COLOR) && (LCD_DEPTH >= 16) && (LCD_WIDTH >= 320)
+#define PF_SPINDLE_STYLE
+#endif
+
 #if defined(HAVE_SCROLLWHEEL) || CONFIG_KEYPAD == IRIVER_H10_PAD || \
     CONFIG_KEYPAD == MPIO_HD300_PAD
 #if (CONFIG_KEYPAD != IPOD_1G2G_PAD) \
@@ -4399,7 +4404,22 @@ static bool show_track_list(void)
                 set_scroll_line(trackname, PF_SCROLL_TRACK);
                 pf_tracks.last_sel = pf_tracks.sel;
             }
+#ifdef PF_SPINDLE_STYLE
+            {   /* Spindle selector: 4A9BEA -> 1E64C8, like the menus */
+                int r;
+                for (r = 0; r < titletxt_h; r++)
+                {
+                    int k = r * 256 / titletxt_h;
+                    rb->lcd_set_foreground(LCD_RGBPACK(
+                        0x4A - ((0x4A - 0x1E) * k >> 8),
+                        0x9B - ((0x9B - 0x64) * k >> 8),
+                        0xEA - ((0xEA - 0xC8) * k >> 8)));
+                    rb->lcd_hline(0, LCD_WIDTH - 1, titletxt_y + r);
+                }
+            }
+#else
             draw_gradient(titletxt_y, titletxt_h);
+#endif
             titletxt_x = get_scroll_line_offset(PF_SCROLL_TRACK);
             color = 255;
         }
@@ -4410,7 +4430,13 @@ static bool show_track_list(void)
             color = 250 - fade;
         }
         mylcd_set_foreground(G_BRIGHT(color));
+#ifdef PF_SPINDLE_STYLE
+        rb->lcd_set_drawmode(DRMODE_FG);
+#endif
         mylcd_putsxy(titletxt_x,titletxt_y,trackname);
+#ifdef PF_SPINDLE_STYLE
+        rb->lcd_set_drawmode(DRMODE_SOLID);
+#endif
         titletxt_y += titletxt_h;
     }
 
@@ -4745,6 +4771,51 @@ static bool start_playback(bool return_to_WPS)
 /**
    Draw the current album name
  */
+
+#ifdef PF_SPINDLE_STYLE
+/* Spindle: the dark "Covers" title bar from Spindle's Cover Flow, with a
+ * battery gauge. Drawn over the empty band above the covers each frame. */
+#define PF_TITLE_H 36
+static void draw_spindle_titlebar(void)
+{
+    int y, w, h;
+    for (y = 0; y < PF_TITLE_H; y++)
+    {
+        /* 0x44,0x45,0x4a at the top fading to 0x16,0x17,0x1a */
+        int t = y * 256 / PF_TITLE_H;
+        rb->lcd_set_foreground(LCD_RGBPACK(0x44 - ((0x44 - 0x16) * t >> 8),
+                                           0x45 - ((0x45 - 0x17) * t >> 8),
+                                           0x4a - ((0x4a - 0x1a) * t >> 8)));
+        rb->lcd_hline(0, LCD_WIDTH - 1, y);
+    }
+    rb->lcd_set_foreground(LCD_RGBPACK(0x05, 0x05, 0x06));
+    rb->lcd_hline(0, LCD_WIDTH - 1, PF_TITLE_H - 1);
+
+    const char *title = "Covers";
+    rb->lcd_getstringsize(title, &w, &h);
+    rb->lcd_set_drawmode(DRMODE_FG);
+    rb->lcd_set_foreground(LCD_WHITE);
+    rb->lcd_putsxy((LCD_WIDTH - w) / 2, (PF_TITLE_H - h) / 2, title);
+    rb->lcd_set_drawmode(DRMODE_SOLID);
+
+    /* battery: 28x14 outline, nub, fill by level (red when low) */
+    int bx = LCD_WIDTH - 44, by = (PF_TITLE_H - 14) / 2;
+    int level = rb->battery_level();
+    rb->lcd_set_foreground(LCD_RGBPACK(0xF2, 0xF2, 0xF4));
+    rb->lcd_drawrect(bx, by, 28, 14);
+    rb->lcd_fillrect(bx + 28, by + 4, 2, 6);
+    if (level >= 0)
+    {
+        int fill = (24 * MIN(level, 100) + 50) / 100;
+        if (level <= 15)
+            rb->lcd_set_foreground(LCD_RGBPACK(0xE5, 0x3B, 0x30));
+        if (fill > 0)
+            rb->lcd_fillrect(bx + 2, by + 2, fill, 10);
+    }
+    rb->lcd_set_foreground(LCD_WHITE);
+}
+#endif /* PF_SPINDLE_STYLE */
+
 static void draw_album_text(void)
 {
     char album_and_year[MAX_PATH];
@@ -4796,6 +4867,10 @@ static void draw_album_text(void)
     }
 
     char_height = rb->screens[SCREEN_MAIN]->getcharheight();
+#ifdef PF_SPINDLE_STYLE
+    /* Spindle: text straight over the reflections, no black boxes */
+    rb->lcd_set_drawmode(DRMODE_FG);
+#endif
     switch(pf_cfg.show_album_name){
         case ALBUM_AND_ARTIST_TOP:
             albumtxt_y = 0;
@@ -4816,17 +4891,26 @@ static void draw_album_text(void)
     if ((pf_cfg.show_album_name == ALBUM_AND_ARTIST_TOP)
         || (pf_cfg.show_album_name == ALBUM_AND_ARTIST_BOTTOM)){
 
-        if (album_idx != (int) pf_idx.album_untagged_idx)
+        if (pf_idx.album_untagged_seek == -1 || album_idx != (int) pf_idx.album_untagged_idx)
             mylcd_putsxy(albumtxt_x, albumtxt_y, album_and_year);
 
         artisttxt = get_album_artist(albumtxt_index);
         set_scroll_line(artisttxt, PF_SCROLL_ARTIST);
         artisttxt_x = get_scroll_line_offset(PF_SCROLL_ARTIST);
         int y_offset = char_height + char_height/2;
+#ifdef PF_SPINDLE_STYLE
+        mylcd_set_foreground(G_BRIGHT(c * 0xA8 / 255));
+#endif
         mylcd_putsxy(artisttxt_x, albumtxt_y + y_offset, artisttxt);
+#ifdef PF_SPINDLE_STYLE
+        mylcd_set_foreground(G_BRIGHT(255));
+#endif
     } else {
         mylcd_putsxy(albumtxt_x, albumtxt_y, album_and_year);
     }
+#ifdef PF_SPINDLE_STYLE
+    rb->lcd_set_drawmode(DRMODE_SOLID);
+#endif
 }
 
 /**
@@ -5151,6 +5235,9 @@ static int pictureflow_main(void)
             mylcd_putsxy(0, fpstxt_y, fpstxt);
         }
         draw_album_text();
+#ifdef PF_SPINDLE_STYLE
+        draw_spindle_titlebar();
+#endif
 
 
         /* Copy offscreen buffer to LCD and give time to other threads */

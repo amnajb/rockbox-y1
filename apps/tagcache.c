@@ -2376,6 +2376,12 @@ static void NO_INLINE add_tagcache(char *path, unsigned long mtime)
     has_grouping = id3.grouping != NULL
         && strlen(id3.grouping) > 0;
 
+    /* Spindle: like the iPod, a track without an album artist tag is filed
+     * under its track artist, so Cover Flow and Albums never show
+     * <Untagged> for ordinarily tagged music. */
+    if (has_artist && (id3.albumartist == NULL || id3.albumartist[0] == '\0'))
+        id3.albumartist = id3.artist;
+
     ADD_TAG(entry, tag_filename, &path);
     ADD_TAG(entry, tag_title, &id3.title);
     ADD_TAG(entry, tag_artist, &id3.artist);

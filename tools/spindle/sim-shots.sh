@@ -2,7 +2,7 @@
 # Screenshot tour of the Spindle theme in the simulator (no window, no sound).
 # Writes OUT/tour.png: main menu, a folder, an album, Now Playing, menu while playing.
 set -euo pipefail
-OUT="${1:-$HOME/work/y2-sim/shots}"; ROOT="$HOME/work/y2-sim/root"
+OUT="${1:-$HOME/work/y2-sim/shots}"; ROOT="${SIM_ROOT:-$HOME/work/y2-sim/root}"; BUILD="${SIM_BUILD:-$HOME/work/y2-sim/build}"
 . "$(dirname "$0")/sim-env.sh"
 mkdir -p "$OUT"; rm -f "$ROOT"/dump_*.bmp
 SCRIPT="$OUT/tour.txt"
@@ -37,7 +37,7 @@ wait 300
 quit
 T
 SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=disk SDL_DISKAUDIOFILE="$OUT/audio.raw" RB_SIM_SCRIPT="$SCRIPT" \
-  timeout 90 "$HOME/work/y2-sim/build/rockboxui" --nobackground --root "$ROOT" > "$OUT/sim.log" 2>&1 || true
+  timeout 90 "$BUILD/rockboxui" --nobackground --root "$ROOT" > "$OUT/sim.log" 2>&1 || true
 python3 - "$ROOT" "$OUT" <<'PY'
 import glob, sys
 from PIL import Image
