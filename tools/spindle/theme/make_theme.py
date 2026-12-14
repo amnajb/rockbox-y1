@@ -276,6 +276,8 @@ line selector end color: {hexc(SEL_BOTTOM)}
 line selector text color: FFFFFF
 list padding: 7
 list separator height: 0
+scroll speed: 15
+scroll step: 2
 filetype colours: -
 """
 

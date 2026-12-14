@@ -58,6 +58,16 @@ public class RockboxFramebuffer extends SurfaceView
     private boolean loggedFirstUpdate;
     private boolean loggedFirstFullRefresh;
     private boolean notifiedRouteShield;
+    /* Spindle: full-surface frames still owed after a surface (re)creation.
+     * SurfaceView can triple-buffer, so every buffer gets one full frame
+     * before partial (dirty-rect) updates are trusted. */
+    private static final int FULL_FRAMES_AFTER_SURFACE_CHANGE = 3;
+    private int fullFramesPending;
+    /* Spindle: the surface is exactly the native 480x360, so no scaling. */
+    private boolean nativeSize;
+    /* Spindle: the scaled frame covers the whole surface (no letterbox bars). */
+    private boolean coversSurface;
+    private final Rect lockRect = new Rect();
 
     private static final int[] duration_mapping = {
         0, 25, 40, 55, 70, 90, 115, 140, 170, 195, 220
@@ -137,9 +147,12 @@ public class RockboxFramebuffer extends SurfaceView
             copyFrame(framebuffer);
             synchronized (holder)
             { /* draw */
-                c.drawColor(Color.BLACK);
+                if (!coversSurface)
+                    c.drawColor(Color.BLACK);
                 c.drawBitmap(btm, srcRect, dstRect, null);
             }
+            if (fullFramesPending > 0)
+                fullFramesPending--;
             logFirstUpdate("full");
         } catch (Throwable t) {
             Y2Marker.write(markerContext, "RockboxFramebuffer:update full exception", t);
@@ -149,6 +162,9 @@ public class RockboxFramebuffer extends SurfaceView
     
     private void update(ByteBuffer framebuffer, Rect dirty)
     {
+        if (nativeSize && fullFramesPending == 0 && isReadyForFrame()
+                && updateDirty(framebuffer, dirty))
+            return;
         SurfaceHolder holder = getHolder();         
         /*
          * The native dirty rectangle is expressed in Rockbox framebuffer
@@ -176,9 +192,12 @@ public class RockboxFramebuffer extends SurfaceView
             copyFrame(framebuffer);
             synchronized (holder)
             {   /* draw */
-                c.drawColor(Color.BLACK);
+                if (!coversSurface)
+                    c.drawColor(Color.BLACK);
                 c.drawBitmap(btm, srcRect, dstRect, null);
             }
+            if (fullFramesPending > 0)
+                fullFramesPending--;
             if (!loggedFirstFullRefresh) {
                 loggedFirstFullRefresh = true;
                 Y2Marker.write(markerContext,
@@ -197,6 +216,45 @@ public class RockboxFramebuffer extends SurfaceView
     private boolean isReadyForFrame()
     {
         return btm != null && srcRect != null && dstRect != null;
+    }
+
+    /*
+     * Spindle: repaint only the changed rectangle. Used when the surface is
+     * exactly 480x360 (no scaling) and every surface buffer already holds a
+     * full frame, so Android's copy-back fills the rest of the screen. A
+     * scrolling title or the ticking progress bar then costs a strip of
+     * pixels instead of a full-screen copy and repaint.
+     * Returns false to fall back to a full refresh.
+     */
+    private boolean updateDirty(ByteBuffer framebuffer, Rect dirty)
+    {
+        lockRect.set(dirty);
+        if (!lockRect.intersect(0, 0, Y2_LCD_WIDTH, Y2_LCD_HEIGHT))
+            return true; /* nothing on screen changed */
+        SurfaceHolder holder = getHolder();
+        Canvas c;
+        try {
+            /* lockRect may be widened by Android to what it needs redrawn */
+            c = holder.lockCanvas(lockRect);
+        } catch (Throwable t) {
+            Y2Marker.write(markerContext, "RockboxFramebuffer:dirty lock exception", t);
+            fullFramesPending = FULL_FRAMES_AFTER_SURFACE_CHANGE;
+            return false;
+        }
+        if (c == null)
+            return true;
+        try {
+            copyFrame(framebuffer);
+            synchronized (holder)
+            {
+                c.drawBitmap(btm, lockRect, lockRect, null);
+            }
+        } catch (Throwable t) {
+            Y2Marker.write(markerContext, "RockboxFramebuffer:dirty update exception", t);
+            fullFramesPending = FULL_FRAMES_AFTER_SURFACE_CHANGE;
+        }
+        holder.unlockCanvasAndPost(c);
+        return true;
     }
 
     private void copyFrame(ByteBuffer framebuffer)
@@ -407,6 +465,10 @@ public class RockboxFramebuffer extends SurfaceView
         btm = Bitmap.createBitmap(Y2_LCD_WIDTH, Y2_LCD_HEIGHT, Bitmap.Config.RGB_565);
         srcRect = new Rect(0, 0, Y2_LCD_WIDTH, Y2_LCD_HEIGHT);
         dstRect = buildDestinationRect(width, height);
+        nativeSize = (width == Y2_LCD_WIDTH && height == Y2_LCD_HEIGHT);
+        coversSurface = (dstRect.left == 0 && dstRect.top == 0
+                && dstRect.right == width && dstRect.bottom == height);
+        fullFramesPending = FULL_FRAMES_AFTER_SURFACE_CHANGE;
         loggedFirstUpdate = false;
         loggedFirstFullRefresh = false;
         /* A recreated surface must acknowledge a later USB-return launch too. */
