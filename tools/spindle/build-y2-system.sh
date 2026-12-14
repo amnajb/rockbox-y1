@@ -33,6 +33,8 @@
 #   Y2_SDK         SDK root holding build-tools/19.1.0 and platforms/android-19
 #                  (default ~/work/deps/android-sdk; 32-bit aapt/zipalign are
 #                  wrapped to run with i386 libs from ~/work/deps/i386)
+#   Y2_BOOTANIM    optional bootanimation.zip for /system/media (480x360);
+#                  unset keeps the release's SPYCE animation
 #   ANDROID_NDK_PATH default ~/android/android-ndk-r10e
 #   JAVA_HOME      default ~/work/deps/jdk8 if present, else ~/.local/opt/jdk17
 #                  (JDK 8 + dx 19.1.0 reproduce the release classes.dex
@@ -175,7 +177,13 @@ cp "$REL/system.raw.img" "$RAW"
 cd "$OUT"
 printf 'u:object_r:system_file:s0\0' >system-file.selinux
 export E2FSPROGS_FAKE_TIME=$FS_TIMESTAMP
-for pair in "/app/Rockbox.apk:Rockbox.apk" "/lib/librockbox.so:librockbox.so"; do
+PAIRS="/app/Rockbox.apk:Rockbox.apk /lib/librockbox.so:librockbox.so"
+# Optional boot animation (tools/spindle/bootanim/make_bootanim.py); unset keeps SPYCE.
+if [ -n "${Y2_BOOTANIM:-}" ]; then
+    cp "$Y2_BOOTANIM" "$OUT/bootanimation.zip"
+    PAIRS="$PAIRS /media/bootanimation.zip:bootanimation.zip"
+fi
+for pair in $PAIRS; do
     target=${pair%%:*}; file=${pair#*:}
     debugfs -w -R "rm $target" "$RAW" >/dev/null 2>&1
     debugfs -w -R "write $file $target" "$RAW" >/dev/null 2>&1
