@@ -32,7 +32,7 @@ extern void sim_backlight(int value);
 #endif
 
 #ifdef HAVE_LCD_ENABLE
-static bool lcd_enabled = false;
+static bool lcd_enabled = true; /* the simulated screen starts on */
 #endif
 #ifdef HAVE_LCD_SLEEP
 static bool lcd_sleeping = true;

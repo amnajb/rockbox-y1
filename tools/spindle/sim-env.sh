@@ -1,0 +1,8 @@
+DEPS="$HOME/work/y2-sim/deps"
+export PATH="$DEPS/usr/bin:$PATH"
+export C_INCLUDE_PATH="$DEPS/usr/include:$DEPS/usr/include/x86_64-linux-gnu${C_INCLUDE_PATH:+:$C_INCLUDE_PATH}"
+export LIBRARY_PATH="$DEPS/usr/lib/x86_64-linux-gnu${LIBRARY_PATH:+:$LIBRARY_PATH}"
+export LD_LIBRARY_PATH="$DEPS/usr/lib/x86_64-linux-gnu:$DEPS/usr/lib/x86_64-linux-gnu/sdl2-classic${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export PKG_CONFIG_PATH="$DEPS/usr/lib/x86_64-linux-gnu/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+export ANDROID_SDK_PATH="${ANDROID_SDK_PATH:-$HOME/android/sdk}"
+export ANDROID_NDK_PATH="${ANDROID_NDK_PATH:-$HOME/android/android-ndk-r10e}"
