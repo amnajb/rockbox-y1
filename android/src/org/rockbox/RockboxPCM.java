@@ -589,6 +589,32 @@ public class RockboxPCM extends AudioTrack
         return super.setStereoVolume(leftVolume, rightVolume);
     }
 
+    /* Y2: one volume-button press = one Android volume notch.
+     * Returns the Rockbox volume (dB units, 0..-99) that set_volume() maps
+     * back onto exactly that notch, so Rockbox's following setvol() keeps
+     * it there instead of rounding up to the previous notch. */
+    private int step_volume(int steps)
+    {
+        int current = audiomanager.getStreamVolume(streamtype);
+        int target = Math.max(0, Math.min(maxstreamvolume, current + steps));
+        if (target != current)
+        {
+            setstreamvolume = target;
+            audiomanager.setStreamVolume(streamtype, target, 0);
+        }
+        /* Aim a quarter-notch below the top of the target notch so the
+         * ceil() in set_volume() can't round onto a neighbouring notch. */
+        int rbvolume = -Math.round((maxstreamvolume - target + 0.25f) * 99f
+                                   / maxstreamvolume);
+        if (target == maxstreamvolume)
+            rbvolume = 0;
+        rbvolume = Math.max(-99, Math.min(0, rbvolume));
+        Y2Marker.write(rbservice, "RockboxVolume:step steps=" + steps
+                + " stream " + current + "->" + target + "/" + maxstreamvolume
+                + " rbvolume=" + rbvolume);
+        return rbvolume;
+    }
+
     private void set_volume(int volume)
     {
         Logger.d("java:set_volume("+volume+")");

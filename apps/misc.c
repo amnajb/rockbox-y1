@@ -987,12 +987,19 @@ void adjust_volume_ex(int steps, enum volume_adjust_mode mode)
 #endif
     case VOLUME_ADJUST_DIRECT:
     default:
-#ifdef ANDROID
+#if (CONFIG_PLATFORM & PLATFORM_ANDROID)
         /* Rockbox on Android (Y2): the volume scale 0..-99 is applied
-         * linearly (RockboxPCM.set_volume), not as real dB, so a 1-unit
-         * step is about 1% of the range and a button press sounds like
-         * nothing happened. Step by about one Android volume notch
-         * instead: 16 presses from silent to full, like an iPod. */
+         * linearly (RockboxPCM.set_volume) and rounded up to one of
+         * Android's ~15 notches, so small steps can land on the same notch
+         * and sound like nothing happened. Move exactly one Android notch
+         * per step and take the Rockbox volume that maps onto it. */
+        {
+            extern int pcm_step_mixer_volume(int steps);
+            global_status.volume = pcm_step_mixer_volume(steps);
+            break;
+        }
+#elif defined(ANDROID)
+        /* Simulator of the Android target: same feel, no Android mixer. */
         steps *= ANDROID_VOLUME_KEY_STEP;
 #endif
         global_status.volume += steps * sound_steps(SOUND_VOLUME);

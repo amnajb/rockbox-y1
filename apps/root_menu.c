@@ -457,7 +457,14 @@ static int load_bmarks(void* param)
 static int coverflow_screen(void* param)
 {
     (void)param;
-    int ret = plugin_load(PLUGIN_DEMOS_DIR "/pictureflow.rock", NULL);
+    /* On Android PLUGIN_DIR is inside the app's private data, which a full
+     * install empties; the Y2 keeps its plugins on the visible storage
+     * (/.rockbox/rocks, where the stock "PictureFlow" shortcut points).
+     * Use that copy first, as the shortcut does. */
+    static const char storage_rock[] = ROCKBOX_DIR "/rocks/demos/pictureflow.rock";
+    const char *rock = file_exists(storage_rock) ? storage_rock
+                                                 : PLUGIN_DEMOS_DIR "/pictureflow.rock";
+    int ret = plugin_load(rock, NULL);
     if (ret == PLUGIN_GOTO_WPS)
         return GO_TO_WPS;
     return GO_TO_ROOT;
