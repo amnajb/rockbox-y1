@@ -5172,6 +5172,16 @@ void do_tagcache_build(const char *path[])
     for(this = &roots_ll[0]; this; this = this->next)
     {
         logf("Search root %s", this->path);
+        /* A configured folder that isn't there (no SD card inserted, no
+         * Music folder yet) is skipped. Before, check_dir() failed on it,
+         * which aborted the whole scan and left an empty database. */
+        DIR *probe = opendir(this->path);
+        if (!probe)
+        {
+            logf("tagcache: skipping missing root %s", this->path);
+            continue;
+        }
+        closedir(probe);
         strmemccpy(curpath, this->path, sizeof(curpath));
         ret = ret && check_dir(this->path, true);
     }
@@ -5230,6 +5240,48 @@ void tagcache_build(void)
     strmemccpy(str, global_settings.tagcache_scan_paths, sizeof(str));
 
     int res = split_string(str, ':', vect, MAX_STATIC_ROOTS);
+    vect[res] = NULL;
+
+    /* Drop folders listed twice or inside another listed folder, so no song
+     * is scanned twice. On Android the same storage has several names
+     * (/sdcard, /sdcard/Music, /storage/sdcard0/Music), so compare where
+     * each one really is. */
+    static char roots[MAX_STATIC_ROOTS][MAX_PATH];
+    int n = 0;
+    for (int i = 0; i < res; i++)
+    {
+        const char *p = vect[i];
+#if (CONFIG_PLATFORM & PLATFORM_ANDROID)
+        static char abs_path[PATH_MAX]; /* realpath() assumes PATH_MAX */
+        if (realpath(p, abs_path) != NULL)
+            p = abs_path;
+#endif
+        strmemccpy(roots[n], p, MAX_PATH);
+        size_t len = strlen(roots[n]);
+        while (len > 1 && roots[n][len - 1] == '/')
+            roots[n][--len] = '\0';
+        if (len > 0)
+            n++;
+    }
+    res = 0;
+    for (int i = 0; i < n; i++)
+    {
+        bool covered = false;
+        for (int j = 0; j < n && !covered; j++)
+        {
+            if (i == j)
+                continue;
+            size_t lj = strlen(roots[j]);
+            if (strncmp(roots[i], roots[j], lj))
+                continue;
+            if (roots[i][lj] == '\0')
+                covered = j < i;          /* same folder: keep the first */
+            else if (roots[i][lj] == '/' || (lj == 1 && roots[j][0] == '/'))
+                covered = true;           /* inside another listed folder */
+        }
+        if (!covered)
+            vect[res++] = roots[i];
+    }
     vect[res] = NULL;
 
     do_tagcache_build((const char**)vect);
