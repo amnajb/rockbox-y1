@@ -4,7 +4,8 @@
 Same shape as the V2.5 SPYCE animation it replaces, so V2.5's tuned boot
 timing is unchanged: 39 frames of 480x360 JPEG at 20 fps, one part that
 loops until Android has booted ("p 0 0 part0"), stored without compression
-as Android requires.
+as Android requires. Frames are named part0/SPYCE_%05d.jpg because the Rockbox
+app (Y2RouteShieldService) loads those names to continue the animation.
 
   make_bootanim.py OUT.zip                 Spindle tile turning in 3D
   make_bootanim.py OUT.zip --image LOGO    your picture turning in 3D
@@ -103,7 +104,9 @@ def write_zip(frames, out):
         for i, f in enumerate(frames):
             b = io.BytesIO()
             f.save(b, "JPEG", quality=90)
-            z.writestr(f"part0/frame_{i:05d}.jpg", b.getvalue())
+            # Y2RouteShieldService replays exactly these 39 names after Android's
+            # boot animation ends, so they must keep the V2.5 naming.
+            z.writestr(f"part0/SPYCE_{i:05d}.jpg", b.getvalue())
 
 
 def main():
