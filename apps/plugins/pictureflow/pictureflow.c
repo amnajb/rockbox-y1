@@ -68,6 +68,7 @@ static fb_data *lcd_fb;
 /* Spindle (iPod Classic) presentation on colour screens 320 px and wider */
 #if defined(HAVE_LCD_COLOR) && (LCD_DEPTH >= 16) && (LCD_WIDTH >= 320)
 #define PF_SPINDLE_STYLE
+#define PF_TITLE_H 36   /* the "Covers" title bar */
 #endif
 
 #if defined(HAVE_SCROLLWHEEL) || CONFIG_KEYPAD == IRIVER_H10_PAD || \
@@ -4327,6 +4328,15 @@ static void track_list_yh(int char_height)
                            (needs_space ? char_height : 0);
             break;
     }
+#ifdef PF_SPINDLE_STYLE
+    /* The title bar is drawn over the top of the screen every frame; a long
+     * track list starting at the top would lose its first row under it. */
+    if (pf_tracks.list_y < PF_TITLE_H + 4)
+    {
+        pf_tracks.list_h -= PF_TITLE_H + 4 - pf_tracks.list_y;
+        pf_tracks.list_y = PF_TITLE_H + 4;
+    }
+#endif
 }
 
 /**
@@ -4775,7 +4785,6 @@ static bool start_playback(bool return_to_WPS)
 #ifdef PF_SPINDLE_STYLE
 /* Spindle: the dark "Covers" title bar from Spindle's Cover Flow, with a
  * battery gauge. Drawn over the empty band above the covers each frame. */
-#define PF_TITLE_H 36
 static void draw_spindle_titlebar(void)
 {
     int y, w, h;
