@@ -22,8 +22,8 @@
 static const struct { const char *name; SDL_Keycode key; } keys[] = {
     { "up", SDLK_UP }, { "down", SDLK_DOWN }, { "left", SDLK_LEFT },
     { "right", SDLK_RIGHT }, { "enter", SDLK_RETURN }, { "back", SDLK_ESCAPE },
-    { "menu", SDLK_m }, { "play", SDLK_SPACE }, { "volup", SDLK_PAGEUP },
-    { "voldown", SDLK_PAGEDOWN }, { "prev", SDLK_LEFTBRACKET },
+    { "menu", SDLK_m }, { "play", SDLK_SPACE }, { "volup", SDLK_KP_PLUS },
+    { "voldown", SDLK_KP_MINUS }, { "prev", SDLK_LEFTBRACKET },
     { "next", SDLK_RIGHTBRACKET }, { "shot", SDLK_F5 },
 };
 
